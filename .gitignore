@@ -5,6 +5,8 @@ data/*
 cache/*
 !cache/.gitkeep
 
+.pytest_cache/
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
