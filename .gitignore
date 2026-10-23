@@ -1,3 +1,10 @@
+
+data/*
+!data/.gitkeep
+
+cache/*
+!cache/.gitkeep
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
