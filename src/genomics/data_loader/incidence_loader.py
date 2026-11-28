@@ -143,6 +143,22 @@ class IncidenceData:
         if not isinstance(data, cls):
             raise TypeError(f"{path} does not contain {cls.__name__}, got {type(data).__name__}")
         return data
+    
+    def restrict(self, range : tuple[int, int]) -> None:
+        """Restrict the incidence matrix to a sub-range of bins, modifying in place."""
+        start_loci, end_loci = range
+        start_bin, end_bin = start_loci // self.bin_size, end_loci // self.bin_size
+        if not (0 <= start_bin < end_bin <= self.num_bins):
+            raise ValueError(f"Invalid bin range {range} for {self.num_bins} bins")
+        incidence = self.incidence[start_bin:end_bin, :].tocsc()
+        # Keep only hyperedges fully inside the range: all of their vertices survive the slice.
+        keep = (incidence.getnnz(axis=0) == self.incidence.getnnz(axis=0)) & (
+            incidence.getnnz(axis=0) > 0
+        )
+        self.incidence = incidence[:, keep]
+        self.weights = sp.csr_array(self.weights.toarray()[keep])
+        self.start += start_bin * self.bin_size
+        self.end = self.start + (end_bin - start_bin) * self.bin_size
 
 
 class IncidenceLoader(ABC):
