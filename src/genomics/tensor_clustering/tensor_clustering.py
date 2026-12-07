@@ -3,12 +3,16 @@ import pyttb as ttb
 import scipy.sparse as sp
 import math
 from itertools import permutations, combinations_with_replacement
+from sklearn.cluster import KMeans
 
 def tensor_clustering(
     H: sp.csc_array,
+    clique_exp: sp.csc_array,
     w: np.ndarray,
     order: int = 4,
     k: int = 50,
+    n_clusters: int = 250,
+    eps: float = 1e-10,
 ):
     print("Constructing adj tensor...")
     A = incidence_to_adjacency(H, w, order)
@@ -20,7 +24,21 @@ def tensor_clustering(
        init="nvecs"
     )
 
-    print(M.factor_matrices[0].shape)
+    U = M.factor_matrices[0]
+    U = np.asarray(U, dtype=float)
+    norms = np.linalg.norm(U, axis=1, keepdims=True)
+    R = U / np.maximum(norms, eps)
+
+    model = KMeans(
+        n_clusters=n_clusters,
+        n_init=20,
+        random_state=42,
+    )
+
+    labels = model.fit_predict(R)
+
+    Q = np.tile(labels.reshape(-1, 1) + 1, (1, clique_exp.shape[1]))
+    return Q
 
 
 def incidence_to_adjacency(
