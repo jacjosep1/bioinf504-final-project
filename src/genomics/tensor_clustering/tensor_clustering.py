@@ -2,42 +2,68 @@ import numpy as np
 import pyttb as ttb
 import scipy.sparse as sp
 import math
-from itertools import permutations
-
+from itertools import permutations, combinations_with_replacement
 
 def tensor_clustering(
     H: sp.csc_array,
     w: np.ndarray,
-    order: int = 3,
+    order: int = 4,
+    k: int = 50,
 ):
+    print("Constructing adj tensor...")
+    A = incidence_to_adjacency(H, w, order)
+
+    print("Tucker/HOOI decomp...")
+    M, _, _ = ttb.tucker_als(
+        A,
+       rank=tuple([k] * order),
+       init="nvecs"
+    )
+
+    print(M.factor_matrices[0].shape)
+
+
+def incidence_to_adjacency(
+    H: sp.csc_array,
+    w: np.ndarray,
+    order: int,
+) -> ttb.sptensor:
     n, m = H.shape
-    fact = math.factorial(order)
 
-    # Count nonzeros in the tensor
-    nnz = 0
-    for j in range(m):
-        start, end = H.indptr[j], H.indptr[j + 1]
-        k = end - start
-
-        if k == order:
-            nnz += fact
-
-    coords = np.zeros((nnz, order), dtype=np.int64)
-    vals = np.zeros(nnz, dtype=float)
-
-    i = 0
+    coords_list = []
+    vals_list = []
 
     for j in range(m):
         start, end = H.indptr[j], H.indptr[j + 1]
         indices = H.indices[start:end]
 
-        if len(indices) != order:
+        k = len(indices)
+
+        if k > order or k == 0:
             continue
 
-        for indices_permutation in permutations(indices):
-            coords[i, :] = indices_permutation
-            vals[i] = w[j]
-            i += 1
+        # Generate all possible multiplicity combinations where:
+        # every vertex appears at least once, and total multiplicity = order.
+        #
+        # Equivalently, distribute order-k additional copies among
+        # the k vertices.
+        extras = order - k
+
+        for extra_counts in combinations_with_replacement(range(k), extras):
+            # Start with one occurrence of every vertex
+            multiset = list(indices)
+
+            # Add extra copies according to extra_counts
+            for idx in extra_counts:
+                multiset.append(indices[idx])
+
+            # Generate all unique permutations of this multiset
+            for perm in set(permutations(multiset)):
+                coords_list.append(perm)
+                vals_list.append(w[j])
+
+    coords = np.asarray(coords_list, dtype=np.int64)
+    vals = np.asarray(vals_list, dtype=float)
 
     A = ttb.sptensor(
         coords,

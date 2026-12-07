@@ -437,6 +437,7 @@ class NBHSCResult:
     operator: str
     kmeans: KMeans | None = None
     timings: dict = field(default_factory=dict)
+    Q: np.ndarray | None = None 
 
 
 def nbhsc(
@@ -546,4 +547,5 @@ def nbhsc(
         operator=operator,
         kmeans=km,
         timings=timings,
+        Q=np.tile(labels.reshape(-1, 1) + 1, (1, H.shape[0]))
     )
