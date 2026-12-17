@@ -38,7 +38,8 @@ def tensor_clustering(
     labels = model.fit_predict(R)
 
     Q = np.tile(labels.reshape(-1, 1) + 1, (1, clique_exp.shape[1]))
-    return Q
+    # R is the row-normalized U (n x k) that KMeans was run on
+    return Q, R
 
 
 def incidence_to_adjacency(
@@ -67,6 +68,7 @@ def incidence_to_adjacency(
         # the k vertices.
         extras = order - k
 
+        edge_coords = []
         for extra_counts in combinations_with_replacement(range(k), extras):
             # Start with one occurrence of every vertex
             multiset = list(indices)
@@ -76,9 +78,17 @@ def incidence_to_adjacency(
                 multiset.append(indices[idx])
 
             # Generate all unique permutations of this multiset
-            for perm in set(permutations(multiset)):
-                coords_list.append(perm)
-                vals_list.append(w[j])
+            edge_coords.extend(set(permutations(multiset)))
+
+        # Surana et al. (2023) Eq. 21 / Banerjee et al. (2017):
+        # A[j1..jk] = w(e) * s / alpha, where s = |e| and alpha is the
+        # number of filled entries for this hyperedge. This preserves
+        # vertex degrees: summing node v's slice gives w(e).
+        alpha = len(edge_coords)
+        val = w[j] * k / alpha
+
+        coords_list.extend(edge_coords)
+        vals_list.extend([val] * alpha)
 
     coords = np.asarray(coords_list, dtype=np.int64)
     vals = np.asarray(vals_list, dtype=float)

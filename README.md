@@ -1,12 +1,13 @@
-# Non-uniform hypergraph community detection
+# Hypergraph Community Detection in Chromatin Topology and Assembly Systems
 
 ## Setup
 
 ```bash
 conda env create -f environment.yml
 conda activate bioinf540
-pytest
 ```
+
+The main file for chromatin topology analysis is `src/genomics/main.ipynb`. This project also contains a versatile, robust multiway genomics data loader for ChIA-Drop, SPRITE, and Pore-C. 
 
 ## Genomics data loaders
 
